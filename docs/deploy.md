@@ -31,10 +31,11 @@ A=https://olsmaking-api.vercel.app/api/runde
 curl -s -i -X OPTIONS -H "Origin: https://mariushagen.github.io" $A/ABCDEF/karakter | grep -i -E "^HTTP|allow-origin"
 # Ukjent kode: 404 med norsk feilmelding.
 curl -s $A/ABCDEF
-# Lag en runde, bli med, åpne første øl, gi en karakter, gå videre, se resultatet og avslutt.
+# Lag en runde, gi gjengen et navn, bli med, åpne første øl, gi en karakter, gå videre, se resultatet og avslutt.
 R=$(curl -s -X POST -H "Content-Type: application/json" -d '{"ol":[{"navn":"Røyktest","score":3.5}]}' $A); echo "$R"
 K=$(echo "$R" | python3 -c "import json,sys; print(json.load(sys.stdin)['kode'])")
 V=$(echo "$R" | python3 -c "import json,sys; print(json.load(sys.stdin)['vertNokkel'])")
+curl -s -X POST -H "Content-Type: application/json" -d "{\"vertNokkel\":\"$V\",\"gjeng\":\"Røyktest\"}" $A/$K/gjeng
 D=$(curl -s -X POST -H "Content-Type: application/json" -d '{"kallenavn":"Test"}' $A/$K/deltaker); echo "$D"
 curl -s -X POST -H "Content-Type: application/json" -d "{\"vertNokkel\":\"$V\",\"plass\":0}" $A/$K/neste
 curl -s -X PUT -H "Content-Type: application/json" -d "$(echo "$D" | python3 -c "import json,sys; d=json.load(sys.stdin); print(json.dumps({'deltakerId': d['deltakerId'], 'deltakerNokkel': d['deltakerNokkel'], 'plass': 1, 'stjerner': 4}))")" $A/$K/karakter

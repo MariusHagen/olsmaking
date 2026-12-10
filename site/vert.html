@@ -62,6 +62,10 @@
 .kommentarer ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 4px; }
 .knapper { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 a.knapp { text-decoration: none; display: inline-block; }
+.gjeng-skjema { display: grid; gap: 6px; margin-top: 12px; max-width: 30rem; }
+.gjeng-skjema label { font-size: .85rem; font-weight: 600; }
+.gjeng-rad { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.gjeng-skjema input { flex: 1 1 12rem; min-width: 0; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; }
 .skjenk { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
 .skjenk li { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .skjenk li.fast { color: var(--muted); }
@@ -179,10 +183,19 @@ a.knapp { text-decoration: none; display: inline-block; }
     <section class="kort" id="topp-del" aria-labelledby="topp-h">
       <div class="topp-hode">
         <h2 class="stjerne" id="topp-h">Topplista</h2>
-        <div class="forklaring"><span><i style="background:var(--rod)"></i>Kontorets snitt</span><span id="untappd-forkl" hidden><i style="background:var(--gull);width:4px"></i>Untappd</span></div>
+        <div class="forklaring"><span><i style="background:var(--rod)"></i><span id="snitt-forkl">Gjengens snitt</span></span><span id="untappd-forkl" hidden><i style="background:var(--gull);width:4px"></i>Untappd</span></div>
       </div>
       <ol class="soyler" id="soyler"></ol>
       <p class="igjen" id="igjen"></p>
+      <form class="gjeng-skjema ikke-utskrift" id="gjeng-skjema" hidden>
+        <label for="gjeng-inn">Navn på gjengen</label>
+        <div class="gjeng-rad">
+          <input type="text" id="gjeng-inn" maxlength="30" placeholder="Gjengen" autocomplete="off">
+          <button type="submit" class="knapp">Lagre navnet</button>
+        </div>
+        <span class="hjelp">Står på storskjermen og mobilene, for eksempel «Naboenes favoritt». Kan rettes til runden starter.</span>
+        <span class="hjelp" id="gjeng-status" role="status"></span>
+      </form>
     </section>
     <section class="section" id="sammendrag" hidden>
       <h2 class="stjerne">Sammendrag</h2>
@@ -209,6 +222,7 @@ a.knapp { text-decoration: none; display: inline-block; }
 import { api, poll, esc, nf1, nf2, huskLes } from "./oppsett.mjs";
 import { sno } from "./sno.mjs";
 import { qrSvg } from "./qr.mjs";
+import { gjengen } from "./gjeng.mjs";
 
 const $ = (id) => document.getElementById(id);
 const [kodeDel, visning] = location.hash.slice(1).split("/");
@@ -217,6 +231,8 @@ const skjenkVindu = visning === "skjenk";
 const vertNokkel = huskLes(`olsmaking.vert.${kode}`);
 const deltakerLenke = new URL(`smak.html#${kode}`, location.href).href;
 let runde = null, res = null, bekreft = false, bekreftNeste = null;
+// Verten har skrevet i navnefeltet uten å lagre. Da fyller pollingen ikke feltet, og «Start runden» lagrer først.
+let gjengEndret = false;
 
 function visFeil(tekst) {
   $("feil").textContent = tekst;
@@ -234,7 +250,7 @@ async function start() {
   } catch (e) {
     return visFeil(e.message);
   }
-  $("undertittel").textContent = `Smakerunde · ${runde.ol.length} øl${runde.blind ? " · blind" : ""}`;
+  settUndertittel(runde);
   try {
     const svg = qrSvg(deltakerLenke, { tittel: `QR-kode til ${deltakerLenke}` });
     $("qr-stor").innerHTML = svg;
@@ -257,8 +273,16 @@ const lukkede = () => res.ol.filter((o) => !avslort(o) && o.plass !== res.na);
 // Høyest snitt først. Ved likt snitt flest karakterer, deretter rekkefølgen. Uten karakterer sist.
 const topplista = () => res.ol.filter(avslort).sort((a, b) => (b.snitt ?? -1) - (a.snitt ?? -1) || b.antall - a.antall || a.plass - b.plass);
 
+// «Smakerunde · Naboene · 10 øl», med navnet bare når verten har gitt gjengen et. Leses fra resultatene,
+// som hentes hvert 5. sekund, så et navn rettet fra et annet vindu kommer med.
+function settUndertittel(r) {
+  const gj = gjengen(r.gjeng);
+  $("undertittel").textContent = ["Smakerunde", gj.satt ? gj.navn : "", `${r.ol.length} øl`, r.blind ? "blind" : ""].filter(Boolean).join(" · ");
+}
+
 function tegn() {
   const na = res.ol.find((o) => o.plass === res.na);
+  const gj = gjengen(res.gjeng);
   const fase = res.avsluttet ? "avsluttet" : !res.startet ? "for" : na ? "under" : "ferdig";
   document.documentElement.classList.add("fylt");
   document.documentElement.classList.toggle("resultat", fase === "avsluttet");
@@ -272,6 +296,10 @@ function tegn() {
   $("skjenk-lenke").hidden = !vertNokkel || fase === "avsluttet";
   $("na-bane").hidden = fase !== "under";
   $("na-stil").hidden = !(fase === "under" && na?.stil);
+  settUndertittel(res);
+  $("snitt-forkl").textContent = `${gj.eier} snitt`;
+  $("gjeng-skjema").hidden = !vertNokkel || fase !== "for";
+  if (!$("gjeng-skjema").hidden && !gjengEndret) $("gjeng-inn").value = res.gjeng ?? "";
   const deltakere = `${res.deltakere} ${res.deltakere === 1 ? "deltaker" : "deltakere"}`;
   const igjen = lukkede().length;
 
@@ -341,7 +369,7 @@ function tegn() {
     const s = res.sammendrag;
     const kort = (etikett, hoved, tekst) => `<div class="kort"><span class="etikett">${etikett}</span><b>${hoved}</b><span class="hjelp">${tekst}</span></div>`;
     $("oppsummering").innerHTML = [
-      s.favoritt && kort("Kontorets favoritt", esc(s.favoritt.navn), `Snitt ${nf2.format(s.favoritt.snitt)}`),
+      s.favoritt && kort(`${esc(gj.eier)} favoritt`, esc(s.favoritt.navn), `Snitt ${nf2.format(s.favoritt.snitt)}`),
       s.omstridt && kort("Mest omstridt", esc(s.omstridt.navn), `Spredning ${nf2.format(s.omstridt.spredning)} stjerner`),
       s.overraskelse && kort("Største overraskelse", esc(s.overraskelse.navn),
         `${s.overraskelse.forskjell > 0 ? "Likt bedre" : "Likt dårligere"} enn Untappd med ${nf2.format(Math.abs(s.overraskelse.forskjell))}`),
@@ -381,6 +409,8 @@ $("neste").addEventListener("click", async () => {
   bekreftNeste = null;
   $("neste").disabled = true;
   try {
+    // Et navn som er skrevet, men ikke lagret, lagres før runden starter, så det ikke forsvinner uten beskjed.
+    if (plass === 0 && gjengEndret) await lagreGjeng();
     await api(`/${kode}/neste`, { metode: "POST", body: { vertNokkel, plass } });
     res = await api(`/${kode}/resultater`);
     visFeil("");
@@ -389,6 +419,33 @@ $("neste").addEventListener("click", async () => {
     visFeil(e.message);
   } finally {
     $("neste").disabled = false;
+  }
+});
+
+async function lagreGjeng() {
+  const svar = await api(`/${kode}/gjeng`, { metode: "POST", body: { vertNokkel, gjeng: $("gjeng-inn").value } });
+  res = { ...res, gjeng: svar.gjeng };
+  runde = { ...runde, gjeng: svar.gjeng };
+  $("gjeng-inn").value = svar.gjeng;
+  gjengEndret = false;
+}
+
+$("gjeng-inn").addEventListener("input", () => {
+  gjengEndret = true;
+  $("gjeng-status").textContent = "";
+});
+
+$("gjeng-skjema").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("gjeng-status").textContent = "Lagrer …";
+  try {
+    await lagreGjeng();
+    visFeil("");
+    tegn();
+    $("gjeng-status").textContent = "Lagret";
+  } catch (err) {
+    $("gjeng-status").textContent = "";
+    visFeil(err.message);
   }
 });
 
@@ -494,7 +551,8 @@ $("bilde").addEventListener("click", () => {
   g.fillStyle = "#133328"; g.fillRect(0, 0, B, c.height);
   g.fillStyle = "#EBC765"; g.font = font(18, 600);
   g.fillText(`SMAKERUNDE ${kode} · ${new Date(runde.opprettet).toLocaleDateString("nb-NO", { day: "numeric", month: "long", year: "numeric" })}`, 48, 60);
-  g.fillStyle = "#F4F1E8"; g.font = font(40, 800); g.fillText("Kontorets juleølsmaking", 48, 112);
+  g.fillStyle = "#F4F1E8"; g.font = font(40, 800);
+  g.fillText(tilpass(g, `${gjengen(res.gjeng).eier} juleølsmaking`, B - 96), 48, 112);
   rader.forEach((o, i) => {
     const y = topp + i * radH;
     g.fillStyle = "#F4F1E8"; g.font = font(20, 600);

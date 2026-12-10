@@ -126,7 +126,7 @@ test("alle nøkler har prefikset og levetid, og lageret avviser nøkler uten pre
 
 // Det som kan stå på et øl uten vertnøkkelen: et øl som ikke er åpnet, har bare plassen, og ølet som smakes,
 // har i en blind runde bare plassen og antall. Ingen ser snitt eller karakterer før ølet er avslørt.
-const TOPP = new Set(["kode", "blind", "avsluttet", "opprettet", "startet", "na", "avslort", "ol", "harRatet", "deltakere", "ok"]);
+const TOPP = new Set(["kode", "gjeng", "blind", "avsluttet", "opprettet", "startet", "na", "avslort", "ol", "harRatet", "deltakere", "ok"]);
 const OM_OLET = ["navn", "gruppe", "stil", "score", "alkohol", "cl", "pris", "id", "polet"];
 function sjekkFelt(s, { blind, na, hvor }) {
   for (const k of Object.keys(s)) assert.ok(TOPP.has(k), `${hvor}: ulovlig felt ${k}`);
@@ -312,14 +312,19 @@ test("ugyldig kode, kall over grensen og nødbryteren svarer uten et eneste kall
   assert.equal((await o.kall("DELETE", "/ABCDEF")).status, 404);
   assert.equal(o.lager.antall, 0);
 
+  assert.equal((await o.kall("POST", "/ABCDE0/gjeng", { vertNokkel: "x", gjeng: "Navn" })).status, 404);
+  assert.equal(o.lager.antall, 0);
+
   const av = oppsett({ env: { SMAKERUNDE_AV: "1" } });
   assert.equal((await av.kall("POST", "", { ol: OL })).status, 503);
   assert.equal((await av.kall("GET", "/ABCDEF/resultater")).status, 503);
+  assert.equal((await av.kall("POST", "/ABCDEF/gjeng", { vertNokkel: "x", gjeng: "Navn" })).status, 503);
   assert.equal(av.lager.antall, 0);
 
   const b = oppsett();
   for (let i = 0; i < MAKS.kallPerMinutt; i++) await b.kall("GET", "/X");
   assert.equal((await b.kall("POST", "", { ol: OL })).status, 429);
+  assert.equal((await b.kall("POST", "/ABCDEF/gjeng", { vertNokkel: "x", gjeng: "Navn" })).status, 429);
   assert.equal(b.lager.antall, 0);
   b.tid(60 * 1000);
   assert.equal((await b.kall("POST", "", { ol: OL })).status, 201, "nytt minutt");
@@ -424,4 +429,51 @@ test("en runde med 15 personer, 10 øl og 90 minutter bruker under 25 000 Redis-
   await o.kall("POST", `/${kode}/avslutt`, { vertNokkel });
   assert.ok(o.lager.antall < 25000, `${o.lager.antall} kommandoer`);
   console.log(`  kommandoer i en simulert runde: ${o.lager.antall}`);
+});
+
+test("navnet på gjengen lagres, vises for alle, og bare verten kan rette det før runden starter", async () => {
+  const o = oppsett();
+  const ny = await o.kall("POST", "", { ol: OL, gjeng: "  Naboene  " });
+  assert.equal(ny.status, 201);
+  const { kode, vertNokkel } = ny.body;
+  assert.equal(ny.body.runde.gjeng, "Naboene", "trimmet");
+  assert.equal((await o.kall("GET", `/${kode}`)).body.gjeng, "Naboene", "for deltakere uten vertnøkkel");
+  assert.equal((await o.kall("GET", `/${kode}/resultater`)).body.gjeng, "Naboene", "i resultatene");
+
+  for (const [inn, ut] of [[42, ""], [{ navn: "x" }, ""], [undefined, ""], ["x".repeat(40), "x".repeat(MAKS.gjeng)]]) {
+    assert.equal((await o.kall("POST", "", { ol: OL, gjeng: inn })).body.runde.gjeng, ut, JSON.stringify(inn));
+  }
+
+  assert.equal((await o.kall("POST", `/${kode}/gjeng`, { gjeng: "Noen andre" })).status, 403);
+  assert.equal((await o.kall("POST", `/${kode}/gjeng`, { vertNokkel: "feil", gjeng: "Noen andre" })).status, 403);
+  const rettet = await o.kall("POST", `/${kode}/gjeng`, { vertNokkel, gjeng: "Trondheimskontoret" });
+  assert.equal(rettet.status, 200);
+  assert.equal(rettet.body.gjeng, "Trondheimskontoret");
+  assert.equal((await o.kall("GET", `/${kode}`)).body.gjeng, "Trondheimskontoret");
+
+  const d = (await o.kall("POST", `/${kode}/deltaker`, { kallenavn: "Kari" })).body;
+  assert.equal(d.runde.gjeng, "Trondheimskontoret", "den som blir med, får navnet");
+  assert.equal((await neste(o, kode, vertNokkel, 0)).status, 200);
+  const etterStart = await o.kall("POST", `/${kode}/gjeng`, { vertNokkel, gjeng: "For sent" });
+  assert.equal(etterStart.status, 409);
+  assert.equal(etterStart.body.feil, "Navnet kan bare endres før runden starter.");
+  assert.equal((await o.kall("GET", `/${kode}`)).body.gjeng, "Trondheimskontoret", "uendret etter start");
+  assert.equal((await rate(o, kode, d, 1, 4)).status, 200, "runden virker som før");
+
+  // En runde kan avsluttes uten å være startet, og da kan navnet heller ikke endres.
+  const annen = (await o.kall("POST", "", { ol: OL })).body;
+  assert.equal(annen.runde.gjeng, "");
+  assert.equal((await o.kall("POST", `/${annen.kode}/avslutt`, { vertNokkel: annen.vertNokkel })).status, 200);
+  assert.equal((await o.kall("POST", `/${annen.kode}/gjeng`, { vertNokkel: annen.vertNokkel, gjeng: "Etterpå" })).status, 409);
+});
+
+test("en runde fra før navnet fantes, gir tomt navn", async () => {
+  const o = oppsett();
+  const { kode } = (await o.kall("POST", "", { ol: OL })).body;
+  const nokkel = `${PREFIKS}runde:${kode}`;
+  const [lagret] = await o.lager.kjor([["GET", nokkel]]);
+  const { gjeng, ...gammel } = JSON.parse(lagret);
+  await o.lager.kjor([["SET", nokkel, JSON.stringify(gammel)]]);
+  assert.equal((await o.kall("GET", `/${kode}`)).body.gjeng, "");
+  assert.equal((await o.kall("GET", `/${kode}/resultater`)).body.gjeng, "");
 });

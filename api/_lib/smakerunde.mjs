@@ -5,7 +5,7 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { PREFIKS, SETT_HVIS_LIK } from "./lager.mjs";
 
 export const LEVETID = 7 * 24 * 3600; // sekunder, regnet fra siste endring
-export const MAKS = { ol: 12, deltakere: 50, kallenavn: 30, kommentar: 140, nyePerTime: 20, aktive: 100, kallPerMinutt: 600 };
+export const MAKS = { ol: 12, deltakere: 50, kallenavn: 30, gjeng: 30, kommentar: 140, nyePerTime: 20, aktive: 100, kallPerMinutt: 600 };
 const ALFABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // uten 0, O, 1 og I
 const KODE = new RegExp(`^[${ALFABET}]{6}$`);
 const PROD = ["https://mariushagen.github.io"];
@@ -41,6 +41,8 @@ function lik(hexA, hexB) {
 const nyNokkel = () => randomBytes(24).toString("base64url");
 const nyKode = () => [...randomBytes(6)].map((b) => ALFABET[b & 31]).join("");
 const tekst = (v, maks) => String(v ?? "").trim().slice(0, maks);
+// Navnet på gjengen: bare tekst, ellers tomt, så et tall eller objekt ikke blir «42» eller «[object Object]».
+const gjengnavn = (v) => (typeof v === "string" ? tekst(v, MAKS.gjeng) : "");
 // Bare ekte tall, eller tekst som er et tall, innenfor grensene. Alt annet blir null, ikke 0.
 function tall(v, min, maks) {
   const n = typeof v === "number" ? v : typeof v === "string" && /^\s*-?\d+(\.\d+)?\s*$/.test(v) ? Number(v) : NaN;
@@ -102,7 +104,7 @@ function finnRute(request) {
   const kode = deler[0].toUpperCase();
   if (!KODE.test(kode) || deler.length > 2) return null;
   const ruter = { "GET:": hentRunde, "POST:deltaker": bliMed, "PUT:karakter": giKarakter, "GET:resultater": resultater,
-    "POST:neste": neste, "POST:rekkefolge": rekkefolge, "POST:avslutt": avslutt };
+    "POST:neste": neste, "POST:rekkefolge": rekkefolge, "POST:avslutt": avslutt, "POST:gjeng": settGjeng };
   const handling = ruter[`${m}:${deler[1] ?? ""}`];
   return handling ? { handling, kode } : null;
 }
@@ -152,7 +154,7 @@ export function visRunde(r, erVert) {
   const na = smakesNa(r);
   const skjult = (o) => !erAvslort(r, o.plass) && (o.plass !== na || r.blind);
   return {
-    kode: r.kode, blind: r.blind, avsluttet: r.avsluttet, opprettet: r.opprettet, startet: erStartet(r), na,
+    kode: r.kode, gjeng: r.gjeng ?? "", blind: r.blind, avsluttet: r.avsluttet, opprettet: r.opprettet, startet: erStartet(r), na,
     avslort: avslorte(r), ol: r.ol.map((o) => (!erVert && skjult(o) ? { plass: o.plass } : { ...o })),
   };
 }
@@ -177,7 +179,7 @@ async function lagRunde({ request, lager, klokke }) {
   const vertNokkel = nyNokkel();
   for (let forsok = 0; forsok < 5; forsok++) {
     const kode = nyKode();
-    const runde = { kode, opprettet: na, blind: inn.blind === true, startet: false, avsluttet: false, avslort: [],
+    const runde = { kode, gjeng: gjengnavn(inn.gjeng), opprettet: na, blind: inn.blind === true, startet: false, avsluttet: false, avslort: [],
       vert: hash(vertNokkel), ol: kopi };
     const [ok] = await lager.kjor([["SET", nokkel.runde(kode), JSON.stringify(runde), "NX", "EX", LEVETID]]);
     if (ok === "OK") {
@@ -285,6 +287,26 @@ async function rekkefolge({ request, lager, kode }) {
   return { status: 200, body: visRunde(nyRunde, true) };
 }
 
+// Verten gir gjengen et navn, eller retter det, før runden starter. En runde kan avsluttes uten å være startet,
+// så begge deler sjekkes, også når et trykk fra en annen skjerm kom først.
+async function settGjeng({ request, lager, kode }) {
+  const inn = await lesJson(request);
+  const [r] = await hentRundeEllerFeil(lager, kode);
+  if (!lik(hash(String(inn.vertNokkel ?? "")), r.vert)) throw new Klientfeil(403, "Bare verten kan endre navnet.");
+  const forSent = (runde) => erStartet(runde) || runde.avsluttet;
+  const melding = "Navnet kan bare endres før runden starter.";
+  if (forSent(r)) throw new Klientfeil(409, melding);
+  const ny = { ...r, gjeng: gjengnavn(inn.gjeng) };
+  try {
+    await lagreRunde(lager, kode, r, ny);
+  } catch (e) {
+    const [naa] = await hentRundeEllerFeil(lager, kode);
+    if (e.status === 409 && forSent(naa)) throw new Klientfeil(409, melding);
+    throw e;
+  }
+  return { status: 200, body: visRunde(ny, true) };
+}
+
 async function avslutt({ request, lager, kode }) {
   const inn = await lesJson(request);
   const [r] = await hentRundeEllerFeil(lager, kode);
@@ -332,7 +354,7 @@ export function regnUt(runde, karakterer, deltakere, antallDeltakere = Object.ke
     };
   });
   const harRatet = new Set(Object.keys(karakterer).map((nok) => nok.slice(0, nok.lastIndexOf(":"))));
-  const ut = { kode: runde.kode, blind: runde.blind, avsluttet: runde.avsluttet, startet: erStartet(runde), na,
+  const ut = { kode: runde.kode, gjeng: runde.gjeng ?? "", blind: runde.blind, avsluttet: runde.avsluttet, startet: erStartet(runde), na,
     avslort: avslorte(runde), harRatet: harRatet.size, deltakere: antallDeltakere, ol };
   if (runde.avsluttet) ut.sammendrag = sammendrag(ol, per, deltakere, runde);
   return ut;

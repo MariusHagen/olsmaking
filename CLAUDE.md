@@ -48,8 +48,8 @@ node tools/sjekk-qr.mjs                 # macOS' QR-leser leser QR-kodene (bare 
   Ikke Polets navn eller logo i navnet på siden.
 - Ølmonopolet nevnes og lenkes til i bunnteksten.
 - Hovedsiden sender ingenting om brukeren: posisjonen fra «Finn nærmeste butikk» brukes bare i nettleseren,
-  og valgt butikk og en lagret rekke huskes bare i `localStorage`. Smakerunden lagrer kallenavn, karakterer og kommentarer hos
-  Upstash i sju dager etter siste endring, og ingenting annet. Vi lagrer ikke IP-adresser selv, men Vercel og
+  og valgt butikk og en lagret rekke huskes bare i `localStorage`. Smakerunden lagrer kallenavn, karakterer,
+  kommentarer og navnet på gjengen hos Upstash i sju dager etter siste endring, og ingenting annet. Vi lagrer ikke IP-adresser selv, men Vercel og
   Upstash fører egne logger. Ingen eksterne fonter, skript eller sporing.
 - Upstash-databasen deles med lunsjprosjektet. Alle nøkler har prefikset `olsmaking:`, og lageret avviser
   alt annet. Nye ruter må gå gjennom sikringene før lageret: ugyldig kode og ukjent rute avvises, bremsen per

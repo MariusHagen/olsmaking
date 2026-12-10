@@ -10,9 +10,9 @@
 
 ## Kort fortalt
 
-Verten kan gi gjengen et navn, for eksempel «Knowit Trondheim», når smakerunden startes, og rette det på
+Verten kan gi gjengen et navn, for eksempel «Naboene», når smakerunden startes, og rette det på
 storskjermen til runden er i gang. Navnet erstatter «kontoret» på storskjermen, mobilene og bildet av resultatet:
-«Knowit Trondheims favoritt». Uten navn står det «Gjengen». Navnet lagres med runden i sju dager, og
+«Naboenes favoritt». Uten navn står det «Gjengen». Navnet lagres med runden i sju dager, og
 personverntekstene sier det. Rundt en halvtime, og Marius' gjennomgang og utrullingen kommer i tillegg.
 
 ```mermaid
@@ -54,8 +54,8 @@ navnet, eierformen først i en tekst og eierformen midt i en setning:
 | Navn | Vises som | Først i tekst | Midt i setning |
 |---|---|---|---|
 | (tomt) | Gjengen | Gjengens | gjengens |
-| Knowit Trondheim | Knowit Trondheim | Knowit Trondheims | Knowit Trondheims |
-| Mats, Felix, KNOWIT SALES | som skrevet | Mats', Felix', KNOWIT SALES' | det samme |
+| Naboene | Naboene | Naboenes | Naboenes |
+| Mats, Felix, TEAM BOSS | som skrevet | Mats', Felix', TEAM BOSS' | det samme |
 
 **Siden** (`site/index.html`): et felt «Navn på gjengen (valgfritt)» over «Start smakerunde», med «Gjengen» som
 eksempel og høyst 30 tegn, og hjelpeteksten «Vises på storskjermen og mobilene, og lagres med runden i sju dager.»
@@ -68,14 +68,14 @@ navnet, leser `res.gjeng ?? ""`, ikke `runde`, som bare hentes ved start:
   ellers bare når det ikke har fokus, så pollingen ikke tar teksten verten skriver. Etter lagring tegnes
   storskjermen på nytt med svaret. Feil vises i feilfeltet som i dag. Feltet vises bare for verten og bare før
   start (`fase === "for"`).
-- Undertittelen settes i `tegn()`: «Smakerunde · Knowit Trondheim · 10 øl» når navnet er satt, ellers som i dag.
+- Undertittelen settes i `tegn()`: «Smakerunde · Naboene · 10 øl» når navnet er satt, ellers som i dag.
 - Forklaringen «Kontorets snitt» får en `id` og blir eierformen + «snitt». «Kontorets favoritt» blir eierformen +
   «favoritt», og tittelen på bildet eierformen + «juleølsmaking», tilpasset bredden med `tilpass` som de andre
   tekstene på bildet.
 - Navnet settes inn med `esc` der det går i `innerHTML` (etiketten på sammendragskortene, som i dag ikke escapes),
   og som vanlig tekst med `textContent` og på bildet.
 
-**Mobilene** (`site/smak.html`): «Kontoret: 3,75 (4)» blir «Knowit Trondheim: 3,75 (4)», satt inn med `esc` fordi
+**Mobilene** (`site/smak.html`): «Kontoret: 3,75 (4)» blir «Naboene: 3,75 (4)», satt inn med `esc` fordi
 lista bygges med `innerHTML`. «kontorets snitt» i statusteksten blir eierformen midt i setningen.
 
 **Personvern og docs.** Regelen i CLAUDE.md og «Hva som lagres» i README sier at navnet på gjengen også lagres i
@@ -92,7 +92,7 @@ mobilen om kallenavn, karakterer og kommentarer gjelder deltakerens egne data og
 - `tests/gjeng.test.mjs`: radene i tabellen over, og mellomrom rundt navnet.
 
 **Testing i nettleseren**, lokalt med `tools/lokal-api.mjs` og `tools/lokal-side.py`, og på nett etter
-publisering: start en runde med «Knowit Trondheim», rett navnet på storskjermen, bli med fra to mobiler, sjekk
+publisering: start en runde med et navn, rett navnet på storskjermen, bli med fra to mobiler, sjekk
 tekstene under runden og etter avslutningen, og at navnet ikke kan endres etter start. Lokalt også med navnet
 `<b>x</b>'s`, som skal vises som tekst. Tittelen på bildet sjekkes ved å overstyre
 `CanvasRenderingContext2D.prototype.fillText` i konsollen så tekstene samles opp, og nedlastingen stoppes ved å
@@ -103,7 +103,7 @@ overstyre `HTMLAnchorElement.prototype.click`.
 - [ ] API-testene for `gjeng` og den nye ruten er grønne, og minst én av dem er sett feile uten endringen i API-et.
 - [ ] `tests/gjeng.test.mjs` er grønn.
 - [ ] `grep -rni kontor site/ README.md` gir ingen treff.
-- [ ] En runde lokalt og en på nett med «Knowit Trondheim» viser navnet på storskjermen, mobilene og bildet, og
+- [ ] En runde lokalt og en på nett med et navn viser navnet på storskjermen, mobilene og bildet, og
       «Gjengen» uten navn. `<b>x</b>'s` vises som tekst lokalt.
 - [ ] CLAUDE.md og README sier at navnet på gjengen lagres.
 - [ ] `tools/verifiser.sh` er grønn.

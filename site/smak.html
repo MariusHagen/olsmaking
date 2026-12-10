@@ -78,6 +78,7 @@ textarea { resize: vertical; min-height: 2.6rem; font-size: .95rem; }
 <script type="module">
 import { api, poll, esc, nf1, nf2, huskLes, huskSkriv } from "./oppsett.mjs";
 import { sno } from "./sno.mjs";
+import { gjengen } from "./gjeng.mjs";
 
 const $ = (id) => document.getElementById(id);
 let kode = (location.hash.slice(1) || "").toUpperCase(), runde = null, meg = null, mine = {}, resultat = null, stoppPoll = null;
@@ -203,7 +204,7 @@ function olKort(o, res) {
       : `<label class="hjelp" for="kom-${o.plass}">Kommentar (valgfri)</label>
          <textarea id="kom-${o.plass}" data-plass="${o.plass}" maxlength="140" rows="2">${esc(min.kommentar ?? "")}</textarea>`}
     ${r && avslort(o.plass) ? `<div class="sammenlign"><span>Du: <b>${min.stjerner ? nf1.format(min.stjerner) : "–"}</b></span>
-      <span>Kontoret: <b>${r.snitt != null ? nf2.format(r.snitt) : "–"}</b> (${r.antall})</span><span>Untappd: <b>${r.score != null ? nf2.format(r.score) : "–"}</b></span></div>` : ""}
+      <span>${esc(gjengen(runde.gjeng).navn)}: <b>${r.snitt != null ? nf2.format(r.snitt) : "–"}</b> (${r.antall})</span><span>Untappd: <b>${r.score != null ? nf2.format(r.score) : "–"}</b></span></div>` : ""}
   </article>`;
 }
 
@@ -215,7 +216,7 @@ function tegn() {
   const igjen = runde.ol.filter((o) => !avslort(o.plass) && o.plass !== runde.na).length;
   const igjenTekst = igjen ? ` ${igjen} øl igjen etter dette.` : " Dette er det siste ølet.";
   $("smaking-h").textContent = runde.avsluttet ? "Resultatet" : "Ølene";
-  $("status").textContent = runde.avsluttet ? "Verten har avsluttet runden. Her er det du ga, kontorets snitt og Untappd."
+  $("status").textContent = runde.avsluttet ? `Verten har avsluttet runden. Her er det du ga, ${gjengen(runde.gjeng).eierIsetning} snitt og Untappd.`
     : !runde.startet ? `Verten åpner første øl snart. Ølene kommer her ett om gangen, ${runde.ol.length} i alt.`
     : !na ? "Alle ølene er smakt. Verten avslutter runden snart."
     : mine[na.plass]?.stjerner ? `Takk! Neste øl kommer når verten går videre.${igjenTekst}`

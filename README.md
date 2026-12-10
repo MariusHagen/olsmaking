@@ -29,11 +29,13 @@ eller borte hos Polet. Den lagrede rekka finnes bare på den enheten; lenken er 
 ## Smakerunde
 
 Under rekka kan du starte en smakerunde. Du får en side for storskjerm med en kode, en lenke og en QR-kode som
-de andre skanner med mobilen, og alle blir med med et kallenavn. Dere smaker ett øl om gangen. Du åpner første
+de andre skanner med mobilen, og alle blir med med et kallenavn. Du kan gi gjengen et navn, for eksempel
+«Naboene», når du starter runden, og rette det på storskjermen til runden er i gang. Da står det «Naboenes
+favoritt» i stedet for «Gjengens favoritt». Dere smaker ett øl om gangen. Du åpner første
 øl, alle gir det 1 til 5 stjerner i halve steg, med en valgfri kommentar, og storskjermen viser hvor mange som
 har ratet. Når alle har smakt, trykker du «Neste øl»: da låses karakterene for det ølet, snittet, Untappd og
 kommentarene vises på storskjermen og hos alle, ølet kommer inn på topplista, og neste øl åpnes. Hvilke øl som
-kommer, vises verken på telefonene eller på storskjermen. Når du avslutter, kommer kontorets favoritt, det mest
+kommer, vises verken på telefonene eller på storskjermen. Når du avslutter, kommer gjengens favoritt, det mest
 omstridte ølet, den største overraskelsen og hvem som var mest enig med Untappd. Resultatet kan skrives ut
 eller lagres som bilde.
 
@@ -44,7 +46,8 @@ avslutningen. Kommentarene står under resultatet, så dem ruller du ned til. I 
 Velger du blindsmaking, ser deltakerne bare «Øl 1», «Øl 2» til du går videre fra ølet. Hold da skjenkelista
 på din egen skjerm, ikke på storskjermen.
 
-**Hva som lagres:** kallenavnet, karakterene og kommentarene dine, i sju dager etter siste endring i runden.
+**Hva som lagres:** kallenavnet, karakterene og kommentarene dine, og navnet på gjengen hvis verten har gitt den
+et, i sju dager etter siste endring i runden.
 Så slettes alt. Vi lagrer ikke IP-adresser selv, men tjenestene vi bruker (Vercel og Upstash) fører egne
 logger. Koden på seks tegn er det eneste som beskytter en runde, så alle som har koden, kan se resultatet.
 
