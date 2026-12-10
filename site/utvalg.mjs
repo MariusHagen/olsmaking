@@ -8,6 +8,19 @@ const SIKKER = 30;
 const MARGIN = 2;
 
 const etterScore = (a, b) => b.justert - a.justert;
+
+// Rekka serveres i fire deler: de friske i denne rekkefølgen, så humla, så de maltpregede og sterke etter styrke
+// uansett type, og mjøden til slutt. En sur overdøver en forsiktig saison, og etter IPA skal styrken bare stige.
+// Typer som ikke er nevnt, havner blant de maltpregede. data.rekkefolge avgjør bare ved lik styrke.
+const FRISKE = ["Lys og frisk", "Gårdsøl og saison", "Surt og fruktig"];
+const del = (g) => (FRISKE.includes(g) ? 0 : g === "Humle og IPA" ? 1 : g === "Mjød" ? 3 : 2);
+
+export function serveringsrekkefolge(rekke, rekkefolge) {
+  return [...rekke].sort((a, b) => del(a.gruppe) - del(b.gruppe)
+    || FRISKE.indexOf(a.gruppe) - FRISKE.indexOf(b.gruppe)
+    || a.alkohol - b.alkohol
+    || rekkefolge.indexOf(a.gruppe) - rekkefolge.indexOf(b.gruppe));
+}
 const sum = (liste, f) => liste.reduce((s, x) => s + f(x), 0);
 
 // Rundt 7 cl per person, og 5 cl av øl på 10 % eller mer. Flaskene er nok når siden kan vise «ca. 7 cl» eller
@@ -277,7 +290,7 @@ export function velg(data, valg) {
 function rekkeFor(data, valg, alle, budsjett, laste = []) {
   const typer = valg.typer ? data.rekkefolge.filter((g) => valg.typer.includes(g)) : data.rekkefolge;
   if (typer.length === 0 && laste.length === 0) return { rekke: [], feil: "Velg minst én type." };
-  const ordne = (r) => r.sort((a, b) => data.rekkefolge.indexOf(a.gruppe) - data.rekkefolge.indexOf(b.gruppe) || a.alkohol - b.alkohol);
+  const ordne = (r) => serveringsrekkefolge(r, data.rekkefolge);
   const lastKost = sum(laste, (o) => o.kostnad);
   const n = valg.antall - laste.length;
   const lastI = (g) => laste.filter((o) => o.gruppe === g).length;

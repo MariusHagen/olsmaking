@@ -53,8 +53,8 @@ GRUPPER = [
                       "witbier", "weiss", "hveteøl", "blonde", "golden", "lys"]),
 ]
 
-# Smakerekka går fra lett til tungt i denne rekkefølgen, med mjøden til dessert. Alkoholfritt og «Annet»
-# er ikke med i rekka.
+# Typene vises i denne rekkefølgen i skjemaet, og plassen i lista står i delte lenker, så den endres ikke uten
+# videre. Rekkefølgen i smakerekka regnes ut i site/utvalg.mjs. Alkoholfritt og «Annet» er ikke med i rekka.
 REKKEFOLGE = ["Surt og fruktig", "Lys og frisk", "Gårdsøl og saison", "Humle og IPA", "Klassisk juleøl",
               "Bokk", "Juleale og krydret", "Belgisk", "Sterk og fyldig", "Porter og stout", "Mjød"]
 

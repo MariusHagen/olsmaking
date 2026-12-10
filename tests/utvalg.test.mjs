@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { velg, bytter, kandidater, justertScore, fraVarenumre, flasker, NETT } from "../site/utvalg.mjs";
+import { velg, bytter, kandidater, justertScore, fraVarenumre, flasker, serveringsrekkefolge, NETT } from "../site/utvalg.mjs";
 
 const data = JSON.parse(readFileSync(new URL("./fixtures/juleol-2026-11-12.json", import.meta.url), "utf-8"));
 const TORG = "Trondheim, Trondheim Torg";
@@ -44,15 +44,55 @@ test("flaskene gir det siden viser som ca. 7 cl, eller ca. 5 cl av sterke øl, o
   }
 });
 
-test("høyst ett øl per smaksgruppe, fra lett til tungt", () => {
+// De fire delene i rekka: de friske i fast rekkefølge, IPA, det maltpregede og sterke, og mjøden.
+const FRISKE = ["Lys og frisk", "Gårdsøl og saison", "Surt og fruktig"];
+const del = (o) => (FRISKE.includes(o.gruppe) ? 0 : o.gruppe === "Humle og IPA" ? 1 : o.gruppe === "Mjød" ? 3 : 2);
+function iServeringsrekkefolge(rekke, hva) {
+  for (let i = 1; i < rekke.length; i++) {
+    const [a, b] = [rekke[i - 1], rekke[i]];
+    const par = `${hva}: ${a.gruppe} ${a.alkohol} % før ${b.gruppe} ${b.alkohol} %`;
+    assert.ok(del(a) <= del(b), par);
+    if (del(a) < del(b)) continue;
+    if (del(a) === 0 && a.gruppe !== b.gruppe) assert.ok(FRISKE.indexOf(a.gruppe) < FRISKE.indexOf(b.gruppe), par);
+    else assert.ok(a.alkohol <= b.alkohol, par);
+  }
+}
+
+test("høyst ett øl per smaksgruppe, og de friske først, så IPA, det maltpregede etter styrke og mjøden sist", () => {
   for (const personer of [3, 5, 10]) {
     const r = velg(data, { butikk: TORG, personer, budsjett: 3000, antall: 8 });
     const grupper = r.rekke.map((o) => o.gruppe);
     assert.equal(new Set(grupper).size, grupper.length);
-    const plass = grupper.map((g) => data.rekkefolge.indexOf(g));
-    assert.ok(plass.every((p) => p >= 0), "bare grupper fra rekkefølgen");
-    assert.deepEqual(plass, [...plass].sort((a, b) => a - b));
+    assert.ok(grupper.every((g) => data.rekkefolge.includes(g)), "bare grupper fra rekkefølgen");
+    iServeringsrekkefolge(r.rekke, `${personer} personer`);
   }
+  for (const butikk of [NETT, TORG]) {
+    for (const antall of [6, 8, 10]) {
+      for (const budsjett of [1500, 3000]) {
+        const r = velg(data, { butikk, personer: 8, budsjett, antall });
+        if (!r.feil) iServeringsrekkefolge(r.rekke, `${butikk}, ${antall} øl, ${budsjett} kr`);
+      }
+    }
+  }
+  const valg = { butikk: TORG, personer: 8, budsjett: 3000, antall: 8 };
+  const alle = kandidater(data, valg);
+  const laste = [alle.filter((o) => o.gruppe === "Bokk").sort((a, b) => b.alkohol - a.alkohol)[0],
+    alle.find((o) => o.gruppe === "Surt og fruktig")];
+  const r = velg(data, { ...valg, laste });
+  assert.equal(r.feil, null);
+  assert.ok(laste.every((l) => r.rekke.some((o) => o.id === l.id)));
+  iServeringsrekkefolge(r.rekke, "med låste øl");
+});
+
+test("rekka serveres med lys, gårdsøl og surøl først, så IPA, det maltpregede etter styrke og mjøden sist", () => {
+  const ol = (id, gruppe, alkohol) => ({ id, gruppe, alkohol });
+  const inn = [ol("mjød", "Mjød", 12), ol("belgisk", "Belgisk", 15.5), ol("sur", "Surt og fruktig", 5),
+    ol("sterk", "Sterk og fyldig", 6.5), ol("ipa", "Humle og IPA", 6.3), ol("gård", "Gårdsøl og saison", 7.5),
+    ol("lys", "Lys og frisk", 4.7), ol("ny", "En ny type", 8), ol("stout", "Porter og stout", 10), ol("bokk", "Bokk", 10)];
+  // Bokk og stout har lik styrke, og da avgjør plassen i data.rekkefolge. Den nye typen havner blant de maltpregede.
+  assert.deepEqual(serveringsrekkefolge(inn, data.rekkefolge).map((o) => o.id),
+    ["lys", "gård", "sur", "ipa", "sterk", "ny", "bokk", "stout", "belgisk", "mjød"]);
+  assert.equal(inn[0].id, "mjød", "lista som kom inn, er uendret");
 });
 
 test("et øl med få innsjekker trekkes mot gruppesnittet", () => {

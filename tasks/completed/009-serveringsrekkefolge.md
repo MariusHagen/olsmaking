@@ -4,10 +4,10 @@
 
 | Field | Value |
 |-------|-------|
-| Status | pending |
+| Status | completed |
 | Created | 2026-12-10 |
-| Completed | - |
-| Henger sammen med | [008](completed/008-antall-per-type.md) (jevn fordeling og antall per type) |
+| Completed | 2026-12-10 |
+| Henger sammen med | [008](008-antall-per-type.md) (jevn fordeling og antall per type) |
 
 ## Kort fortalt
 
@@ -81,13 +81,13 @@ så en ny type i `REKKEFOLGE` får en plass uten at funksjonen må endres. Låst
 
 ## Acceptance Criteria
 
-- [ ] Den nye testen med den konstruerte rekka er grønn, og sett feile med den gamle sorteringen.
-- [ ] Den omskrevne testen er grønn: på fixturen følger rekka de fire delene, og styrken stiger innenfor hver del,
+- [x] Den nye testen med den konstruerte rekka er grønn, og sett feile med den gamle sorteringen.
+- [x] Den omskrevne testen er grønn: på fixturen følger rekka de fire delene, og styrken stiger innenfor hver del,
       også med låste øl.
-- [ ] `REKKEFOLGE` er uendret, og testene for lenker og lagrede rekker er grønne uten endringer.
-- [ ] Kommentaren over `REKKEFOLGE` i `juleol.py`, linja om `juleol.py` og `utvalg.mjs` i CLAUDE.md og første
+- [x] `REKKEFOLGE` er uendret, og testene for lenker og lagrede rekker er grønne uten endringer.
+- [x] Kommentaren over `REKKEFOLGE` i `juleol.py`, linja om `juleol.py` og `utvalg.mjs` i CLAUDE.md og første
       avsnitt i README beskriver rekkefølgen slik den er etter endringen.
-- [ ] `tools/verifiser.sh` er grønn.
+- [x] `tools/verifiser.sh` er grønn.
 
 ## Notes
 

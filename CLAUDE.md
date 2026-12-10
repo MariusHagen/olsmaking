@@ -10,9 +10,12 @@ Repoet og siden er offentlige.
 ## Hvordan det henger sammen
 
 - `juleol.py` henter årets juleøl og julemjød med lager i alle butikker fra API-et til Ølmonopolet, i ett
-  kall, og skriver `site/data/juleol.json`. Rekkefølgen på typene står i `REKKEFOLGE`. Bare standardbiblioteket.
+  kall, og skriver `site/data/juleol.json`. Rekkefølgen på typene i skjemaet står i `REKKEFOLGE`, og
+  plassene i den står i delte lenker. Bare standardbiblioteket.
 - `site/utvalg.mjs` regner ut rekka: det beste settet innenfor budsjettet, med en nedre og øvre grense per
-  type. Ølene fordeles jevnt på typene, eller med det faste antallet man har valgt for en type. Den har ingen tilgang til siden, så den testes for seg.
+  type. Ølene fordeles jevnt på typene, eller med det faste antallet man har valgt for en type. Rekka serveres med
+  lys og frisk, gårdsøl og surøl først, så IPA, så de maltpregede etter styrke uansett type, og mjøden sist. Den har
+  ingen tilgang til siden, så den testes for seg.
 - `site/index.html` er siden. Den henter `data/juleol.json` når den åpnes, og har valgene i lenken.
 - `.github/workflows/publiser.yml` kjører testene, henter data og publiserer `site/` på GitHub Pages hver
   natt kl. 04 UTC, og når den startes for hånd.

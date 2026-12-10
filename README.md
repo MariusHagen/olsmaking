@@ -2,7 +2,8 @@
 
 En side som setter sammen en juleølsmaking fra Vinmonopolet. Du velger butikk eller nettbestilling, hvor
 mange dere blir og hvor mye dere vil bruke. Siden plukker øl fra ulike smaksgrupper, med best mulig score på
-Untappd innenfor budsjettet, og setter dem i rekkefølge fra lett til tungt, med mjøden til slutt.
+Untappd innenfor budsjettet, og setter dem i rekkefølge fra lett til tungt: lyse øl, gårdsøl og surøl først, så
+IPA, så de mørke og sterke etter styrke, og mjøden til slutt.
 
 Du kan velge hvilke typer som skal være med. Alle er valgt fra start. Ølene fordeles så jevnt som mulig på
 typene du velger, så alle kommer med når det er minst like mange øl som typer. Under «Velg antall per type» kan
